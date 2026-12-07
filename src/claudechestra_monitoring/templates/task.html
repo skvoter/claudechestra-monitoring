@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block content %}
+<h1>{{ task.title }}</h1>
+<table>
+  <tr><th>Status</th><td>{{ task.status.value }}</td></tr>
+  <tr><th>Note</th><td>{{ task.id }} ({{ task.folder }})</td></tr>
+  <tr><th>Created</th><td>{{ task.created.strftime("%Y-%m-%d %H:%M") }}</td></tr>
+  <tr><th>Updated</th><td>{{ task.updated.strftime("%Y-%m-%d %H:%M") }}</td></tr>
+  {% if task.run_id %}<tr><th>Run</th><td><a href="/ui/runs/{{ task.run_id | urlencode }}/log">{{ task.run_id }}</a></td></tr>{% endif %}
+  {% if task.skill_hint %}<tr><th>Skill hint</th><td>{{ task.skill_hint }}</td></tr>{% endif %}
+  {% if task.inputs %}<tr><th>Inputs</th><td>{{ task.inputs | join(", ") }}</td></tr>{% endif %}
+</table>
+<h2>Request</h2>
+<pre>{{ task.body }}</pre>
+<h2>Plan</h2>
+{% if task.plan and task.plan.strip() %}<pre>{{ task.plan }}</pre>{% else %}<p class="muted">No plan yet.</p>{% endif %}
+<h2>Result</h2>
+{% if task.result and task.result.strip() %}<pre>{{ task.result }}</pre>{% else %}<p class="muted">No result yet.</p>{% endif %}
+{% endblock %}
