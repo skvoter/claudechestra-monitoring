@@ -200,7 +200,7 @@ dependencies = [
 
 [[package]]
 name = "claudechestra-monitoring"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "claudechestra-core" },
