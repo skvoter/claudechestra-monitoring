@@ -8,7 +8,9 @@ license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
     "claudechestra-core @ git+https://github.com/skvoter/claudechestra-core@v0.1.0",
+    "fastapi>=0.165.2",
     "typer>=0.29.3",
+    "uvicorn>=0.56.0",
 ]
 
 [project.scripts]
@@ -48,6 +50,7 @@ markers = [
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
