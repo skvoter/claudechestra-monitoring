@@ -1,0 +1,59 @@
+[project]
+name = "claudechestra-monitoring"
+version = "0.1.0"
+description = "Read-only status API and dashboard for Claudechestra."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    "claudechestra-core @ git+https://github.com/skvoter/claudechestra-core@v0.1.0",
+    "fastapi>=0.165.2",
+    "jinja2>=3.1.6",
+    "typer>=0.29.3",
+    "uvicorn>=0.56.0",
+]
+
+[project.scripts]
+claudechestra-monitoring = "claudechestra_monitoring.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true  # core is pinned by git tag, not from PyPI
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/claudechestra_monitoring"]
+
+[tool.hatch.build.targets.sdist]
+exclude = [".development"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "N", "PT"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers -m 'not integration'"
+markers = [
+    "integration: needs system tools or a running server",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]

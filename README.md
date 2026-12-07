@@ -2,9 +2,60 @@
 
 Read-only status API and HTML dashboard for [Claudechestra](https://github.com/skvoter/claudechestra-core): is the daemon alive, which tasks are running or waiting for the owner, and what failed.
 
-It is a companion service, not a module: a separate process that reads the core's `status.json`, its event log and the vault through `claudechestra-core`, and never writes anything. Binds to `127.0.0.1` only.
+It is a companion service, not a module: a separate process that reads the core's `status.json`, its event log and the vault through `claudechestra-core`, and never writes anything. It serves this Mac only (`127.0.0.1`).
 
-Status: not implemented yet. Development tasks are in `.development/tasks/`.
+**Status: 0.1.0**, the first release (see [CHANGELOG.md](CHANGELOG.md)). Depends on `claudechestra-core` `v0.1.0`.
+
+## Install and run
+
+Python 3.12+ and [uv](https://docs.astral.sh/uv/). It reads the core's config, `~/.config/claudechestra/config.toml`, so set up the core first.
+
+```sh
+git clone --branch v0.1.0 https://github.com/skvoter/claudechestra-monitoring.git
+cd claudechestra-monitoring
+make install
+make run                                  # or: make run ARGS="--config /path/to/config.toml"
+```
+
+Then open <http://127.0.0.1:8765/>. To start it at login, see [deploy/README.md](deploy/README.md).
+
+## Configure
+
+Optional, in the same `config.toml`:
+
+```toml
+[monitoring]
+host = "127.0.0.1"   # loopback only: 127.0.0.1, ::1 or localhost; anything else is refused
+port = 8765
+```
+
+It also uses the core's `vault`, `state_dir`, `poll_interval_s` and `run_timeout_s`. Logs go to `~/Library/Logs/claudechestra/monitoring.log`.
+
+## What it serves
+
+All read-only (`GET`).
+
+| Path | |
+|---|---|
+| `/` | Dashboard: health, current run, what's waiting for you and for the agent, recent errors and runs |
+| `/health` | `ok` / `degraded` / `down` with reasons |
+| `/runs/current`, `/runs`, `/runs/{run_id}/log` | Runs, from the core's event log; run logs from `Agent/Logs/` |
+| `/tasks`, `/tasks/pending`, `/tasks/{task_id}` | Task notes, read through the core |
+| `/errors`, `/events` | The event log |
+| `/modules` | Modules the daemon loaded, with problems |
+| `/docs` | The API schema |
+
+## Develop
+
+Every repo of the project is driven with the same `make` targets:
+
+```sh
+make install   # create .venv and install dependencies
+make check     # lint + typecheck + tests; must pass before a change is done
+make help      # all targets
+```
+
+`make test-integration` also runs the tests that need git or a real server, including the Phase 1b acceptance test (`tests/integration/test_phase1b.py`): the real core daemon on a temp git vault, with the API reporting what it does. The matching check on a real Mac, under launchd, is [docs/live-check.md](docs/live-check.md).
 
 ## Licence
 
