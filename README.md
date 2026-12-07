@@ -55,6 +55,8 @@ make check     # lint + typecheck + tests; must pass before a change is done
 make help      # all targets
 ```
 
+`make test-integration` also runs the tests that need git or a real server, including the Phase 1b acceptance test (`tests/integration/test_phase1b.py`): the real core daemon on a temp git vault, with the API reporting what it does. The matching check on a real Mac, under launchd, is [docs/live-check.md](docs/live-check.md).
+
 ## Licence
 
 MIT

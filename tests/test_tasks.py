@@ -9,9 +9,10 @@ from claudechestra_monitoring.tasks import (
     REASON_HELD,
     REASON_NEW,
     REASON_PLANNED,
+    REASON_PLANNING_FAILED,
     Pending,
     PendingItem,
-    held_ids,
+    latest_events,
     pending,
 )
 
@@ -70,26 +71,70 @@ def test_held_only_while_latest_event_is_task_held() -> None:
         ev("Agent/Tasks/other.md", EventKind.TASK_HELD, 3),
     ]
 
-    assert held_ids(events) == {"Agent/Tasks/other.md"}
     assert pending([HELD_APPROVED], events).waiting_for_agent == [
         PendingItem(HELD_APPROVED, REASON_APPROVED)
     ]
 
 
-def test_held_uses_time_not_list_order() -> None:
+def test_latest_event_per_task() -> None:
+    a, b = PLANNED.task.id, TASK_NEW.task.id
+    events = [ev(a, EventKind.TASK_PLANNED, 1), ev(b, EventKind.TASK_PICKED_UP, 2)]
+
+    assert latest_events(events) == {a: events[0], b: events[1]}
+
+
+def test_latest_event_uses_time_not_list_order() -> None:
     tid = PLANNED.task.id
     events = [ev(tid, EventKind.TASK_HELD, 5), ev(tid, EventKind.TASK_PLANNED, 1)]  # newest first
 
-    assert held_ids(events) == {tid}
+    assert latest_events(events) == {tid: events[0]}
 
 
 def test_events_without_task_are_ignored() -> None:
     event = Event(ts=T0, kind=EventKind.PAUSED, message="m")
 
-    assert held_ids([event]) == set()
+    assert latest_events([event]) == {}
 
 
 def test_held_planned_note_is_listed_once_as_held() -> None:
     events = [ev(PLANNED.task.id, EventKind.TASK_HELD, 1)]
 
     assert pending([PLANNED], events).waiting_for_owner == [PendingItem(PLANNED, REASON_HELD)]
+
+
+# --- planning failed: core retries only after the note changes -------------------------------
+
+
+def test_failed_planning_waits_for_owner_until_note_changes() -> None:
+    # The agent writes the error into the note, then records the event: updated <= event ts.
+    events = [
+        ev(TASK_NEW.task.id, EventKind.TASK_PICKED_UP, 1),
+        ev(TASK_NEW.task.id, EventKind.PLANNER_ERROR, 2),
+    ]
+
+    assert pending([TASK_NEW], events) == Pending(
+        waiting_for_agent=[], waiting_for_owner=[PendingItem(TASK_NEW, REASON_PLANNING_FAILED)]
+    )
+
+
+def test_owner_edit_after_failed_planning_goes_back_to_agent() -> None:
+    edited = TASK_NEW.model_copy(update={"updated": T0 + timedelta(minutes=5)})
+    events = [ev(TASK_NEW.task.id, EventKind.PLANNER_ERROR, 1)]
+
+    assert pending([edited], events).waiting_for_agent == [PendingItem(edited, REASON_NEW)]
+
+
+def test_new_attempt_after_failed_planning_goes_back_to_agent() -> None:
+    """A daemon restart forgets the failed planning: core picks the task up again."""
+    events = [
+        ev(TASK_NEW.task.id, EventKind.PLANNER_ERROR, 1),
+        ev(TASK_NEW.task.id, EventKind.TASK_PICKED_UP, 2),
+    ]
+
+    assert pending([TASK_NEW], events).waiting_for_agent == [PendingItem(TASK_NEW, REASON_NEW)]
+
+
+def test_planner_error_on_a_planned_note_changes_nothing() -> None:
+    events = [ev(PLANNED.task.id, EventKind.PLANNER_ERROR, 1)]
+
+    assert pending([PLANNED], events).waiting_for_owner == [PendingItem(PLANNED, REASON_PLANNED)]
