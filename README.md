@@ -4,14 +4,14 @@ Read-only status API and HTML dashboard for [Claudechestra](https://github.com/s
 
 It is a companion service, not a module: a separate process that reads the core's `status.json`, its event log and the vault through `claudechestra-core`, and never writes anything. It serves this Mac only (`127.0.0.1`).
 
-Status: in development (Phase 1b). Depends on `claudechestra-core` `v0.1.0`.
+**Status: 0.1.0**, the first release (see [CHANGELOG.md](CHANGELOG.md)). Depends on `claudechestra-core` `v0.1.0`.
 
 ## Install and run
 
 Python 3.12+ and [uv](https://docs.astral.sh/uv/). It reads the core's config, `~/.config/claudechestra/config.toml`, so set up the core first.
 
 ```sh
-git clone https://github.com/skvoter/claudechestra-monitoring.git
+git clone --branch v0.1.0 https://github.com/skvoter/claudechestra-monitoring.git
 cd claudechestra-monitoring
 make install
 make run                                  # or: make run ARGS="--config /path/to/config.toml"
