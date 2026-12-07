@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.1 — 2026-12-08
+
+Install from the git tag `v0.1.1`. Requires `claudechestra-core` `v0.1.1`.
+
+### Fix
+
+- A module that is only "not listed in `enabled_modules`" no longer makes `/health` degraded or shows under "Modules with problems" on the dashboard. Core 0.1.1 always reports its built-in `notes` module, which most owners don't enable. `/modules` still lists it with its reason, and a module disabled for a real reason (e.g. a missing system tool) still degrades health.
+
+### Dependencies
+
+- `claudechestra-core` `v0.1.1`.
+
 ## 0.1.0 — 2026-12-08
 
 The first release. Not on PyPI; install from the git tag `v0.1.0`. Requires `claudechestra-core` `v0.1.0`.

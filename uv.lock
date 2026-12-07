@@ -187,8 +187,8 @@ wheels = [
 
 [[package]]
 name = "claudechestra-core"
-version = "0.1.0"
-source = { git = "https://github.com/skvoter/claudechestra-core?rev=v0.1.0#0ec99f4451d75c6d4af217a0ca50768adbddccd9" }
+version = "0.1.1"
+source = { git = "https://github.com/skvoter/claudechestra-core?rev=v0.1.1#01535545644d0c873a301658cff3cd420e10bbfd" }
 dependencies = [
     { name = "anthropic" },
     { name = "keyring" },
@@ -200,7 +200,7 @@ dependencies = [
 
 [[package]]
 name = "claudechestra-monitoring"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "." }
 dependencies = [
     { name = "claudechestra-core" },
@@ -221,7 +221,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "claudechestra-core", git = "https://github.com/skvoter/claudechestra-core?rev=v0.1.0" },
+    { name = "claudechestra-core", git = "https://github.com/skvoter/claudechestra-core?rev=v0.1.1" },
     { name = "fastapi", specifier = ">=0.165.2" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "typer", specifier = ">=0.29.3" },

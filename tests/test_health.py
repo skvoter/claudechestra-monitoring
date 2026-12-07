@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from claudechestra.models import CurrentRun, DaemonStatus, ModuleStatus, SyncState
 
-from claudechestra_monitoring.health import Health, assess
+from claudechestra_monitoring.health import NOT_ENABLED, Health, assess
 from claudechestra_monitoring.state import StatusUnavailable
 
 NOW = datetime.fromisoformat("2026-12-08T12:00:00+04:00")
@@ -106,6 +106,25 @@ def test_degraded_rules(given: DaemonStatus, reason: str) -> None:
 
     assert health.level == "degraded"
     assert health.reasons == [reason]
+
+
+def test_module_not_enabled_is_not_degraded() -> None:
+    notes = ModuleStatus(id="notes", version="0.1.0", state="disabled", problems=[NOT_ENABLED])
+
+    health = check(status(modules=[notes]))
+
+    assert health.level == "ok"
+    assert health.reasons == []
+
+
+def test_module_not_enabled_plus_real_problem_degrades() -> None:
+    problems = ["missing system tool: ffmpeg", NOT_ENABLED]
+    audio = ModuleStatus(id="audio", version="0.1.0", state="disabled", problems=problems)
+
+    health = check(status(modules=[audio]))
+
+    assert health.level == "degraded"
+    assert health.reasons == ["module audio: missing system tool: ffmpeg"]
 
 
 def test_paused_is_reported_in_field() -> None:

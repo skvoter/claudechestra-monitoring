@@ -14,6 +14,7 @@ from fastapi.templating import Jinja2Templates
 from jinja2 import Environment, FileSystemLoader
 
 from claudechestra_monitoring.context import Context, get_context
+from claudechestra_monitoring.health import module_problems
 from claudechestra_monitoring.routes_health import current_run_for, health_for, modules_for
 from claudechestra_monitoring.routes_runs import events_for, run_log_for, runs_for
 from claudechestra_monitoring.routes_tasks import pending_for, task_detail_for
@@ -75,7 +76,11 @@ def dashboard(request: Request, ctx: Ctx) -> HTMLResponse:
         pending=pending_for(ctx),
         errors=events_for(ctx, kinds=PROBLEM_KINDS, limit=RECENT).events,
         runs=runs_for(ctx, RECENT).runs,
-        modules=[m for m in modules_for(ctx).modules if m.problems],
+        modules=[
+            m.model_copy(update={"problems": problems})
+            for m in modules_for(ctx).modules
+            if (problems := module_problems(m))
+        ],
     )
 
 
