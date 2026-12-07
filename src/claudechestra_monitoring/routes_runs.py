@@ -66,8 +66,7 @@ def parse_since(value: str | None) -> datetime | None:
     return since
 
 
-@router.get("/runs")
-def list_runs(ctx: Ctx, limit: Annotated[int | None, Query(ge=1)] = None) -> RunList:
+def runs_for(ctx: Context, limit: int | None = None) -> RunList:
     state_dir = ctx.settings.core.state_dir
     status = read_status(state_dir)
     current = status.current_run if isinstance(status, DaemonStatus) else None
@@ -88,8 +87,8 @@ def list_runs(ctx: Ctx, limit: Annotated[int | None, Query(ge=1)] = None) -> Run
     )
 
 
-@router.get("/runs/{run_id:path}/log", response_class=Response)
-def run_log(ctx: Ctx, run_id: str) -> Response:
+def run_log_for(ctx: Context, run_id: str) -> str:
+    """The log note's text; raises ``HTTPException`` 400 (bad id, outside Agent/Logs) or 404."""
     if not is_run_id(run_id):
         raise HTTPException(status_code=400, detail="run id must look like 20261206-1015-a3f9")
     logs = (ctx.settings.core.vault / LOGS_DIR).resolve()
@@ -97,15 +96,24 @@ def run_log(ctx: Ctx, run_id: str) -> Response:
     if path.parent != logs:
         raise HTTPException(status_code=400, detail="run log resolves outside Agent/Logs")
     try:
-        text = path.read_text(encoding="utf-8")
+        return path.read_text(encoding="utf-8")
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=f"no log for run {run_id}") from e
-    return Response(content=text, media_type="text/markdown; charset=utf-8")
+
+
+@router.get("/runs")
+def list_runs(ctx: Ctx, limit: Annotated[int | None, Query(ge=1)] = None) -> RunList:
+    return runs_for(ctx, limit)
+
+
+@router.get("/runs/{run_id:path}/log", response_class=Response)
+def run_log(ctx: Ctx, run_id: str) -> Response:
+    return Response(content=run_log_for(ctx, run_id), media_type="text/markdown; charset=utf-8")
 
 
 @router.get("/errors")
 def errors(ctx: Ctx, since: str | None = None) -> EventList:
-    return _events(ctx, since=parse_since(since), kinds=PROBLEM_KINDS, limit=None)
+    return events_for(ctx, since=parse_since(since), kinds=PROBLEM_KINDS)
 
 
 @router.get("/events")
@@ -115,15 +123,15 @@ def events(
     kind: Annotated[list[EventKind] | None, Query()] = None,
     limit: Annotated[int | None, Query(ge=1)] = None,
 ) -> EventList:
-    return _events(ctx, since=parse_since(since), kinds=kind or None, limit=limit)
+    return events_for(ctx, since=parse_since(since), kinds=kind or None, limit=limit)
 
 
-def _events(
+def events_for(
     ctx: Context,
     *,
-    since: datetime | None,
-    kinds: Collection[EventKind] | None,
-    limit: int | None,
+    since: datetime | None = None,
+    kinds: Collection[EventKind] | None = None,
+    limit: int | None = None,
 ) -> EventList:
     result = read_events(ctx.settings.core.state_dir, since=since, kinds=kinds, limit=limit)
     return EventList(
