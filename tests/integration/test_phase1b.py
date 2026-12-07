@@ -40,9 +40,9 @@ pytestmark = [pytest.mark.integration, needs_git]
 DEMO = EntryPoint(
     name="demo", value="tests.integration.demo_module:module", group=ENTRY_POINT_GROUP
 )
-TITLES = {"block": "Block", "fail": "Fail", "plan-only": "Plan only"}
+TITLES = {"block": "Block", "fail": "Fail", "plan-only": "Plan only", "unplannable": "Unplannable"}
 """Note file name -> title; the planner plans by title."""
-BLOCK, FAIL, PLAN_ONLY = (f"Agent/Tasks/{name}.md" for name in TITLES)
+BLOCK, FAIL, PLAN_ONLY, UNPLANNABLE = (f"Agent/Tasks/{name}.md" for name in TITLES)
 """Task ids: core names a task by its vault-relative path."""
 WAIT_S = 15.0
 
@@ -55,12 +55,14 @@ def note(title: str) -> str:
 
 
 class TitlePlanner:
-    """One step per task: "Fail" fails, anything else waits to be released."""
+    """One step per task: "Fail" fails, anything else waits to be released; "Unplannable" raises."""
 
     def __init__(self, output_root: Path) -> None:
         self._output_root = output_root
 
     def plan(self, task: Task, skills: Sequence[Skill], run_id: str) -> Plan:
+        if task.title == "Unplannable":
+            raise RuntimeError("cannot plan this")
         if task.title == "Fail":
             step = Step(skill="demo.fail", inputs={}, outputs=[], commands=[], risk="write")
         else:
@@ -155,15 +157,22 @@ def phase1b(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Phase1b
 
 
 def test_monitoring_follows_a_running_daemon(phase1b: Phase1b) -> None:
-    # 1. The owner adds three tasks on the phone; one cycle plans them all.
+    # 1. The owner adds four tasks on the phone; one cycle plans three, planning one fails.
     for name, title in TITLES.items():
         phone_push(phase1b.vaults, f"Agent/Inbox/{name}.md", note(title))
     phase1b.daemon.startup()
     phase1b.daemon.run_cycle()
 
-    assert phase1b.waiting_for_owner() == {BLOCK, FAIL, PLAN_ONLY}
-    pending = phase1b.get("/tasks/pending")["waiting_for_owner"]
-    assert {item["reason"] for item in pending} == {"approve or reject the plan"}
+    pending = phase1b.get("/tasks/pending")
+    assert pending["waiting_for_agent"] == []
+    assert {item["task"]["id"]: item["reason"] for item in pending["waiting_for_owner"]} == {
+        BLOCK: "approve or reject the plan",
+        FAIL: "approve or reject the plan",
+        PLAN_ONLY: "approve or reject the plan",
+        UNPLANNABLE: "planning failed: edit the note to retry",
+    }
+    errors = phase1b.get("/errors")["events"]
+    assert [(e["task_id"], e["kind"]) for e in errors] == [(UNPLANNABLE, "planner_error")]
     assert phase1b.health() == ("ok", [])
 
     # 2. "Fail" is approved and its run fails: an error, a failed run, health still ok.
@@ -174,7 +183,7 @@ def test_monitoring_follows_a_running_daemon(phase1b: Phase1b) -> None:
     assert [e["kind"] for e in errors if e["task_id"] == FAIL] == ["run_failed"]
     assert phase1b.run_status(FAIL) == "failed"
     assert phase1b.health() == ("ok", [])
-    assert PLAN_ONLY in phase1b.waiting_for_owner()
+    assert {PLAN_ONLY, UNPLANNABLE} <= phase1b.waiting_for_owner()
 
     # 3. "Block" is approved; its run is observed mid-step, then released.
     run_id = phase1b.approve(BLOCK)
@@ -188,14 +197,14 @@ def test_monitoring_follows_a_running_daemon(phase1b: Phase1b) -> None:
         assert (current["step"], current["steps"]) == (1, 1)
         assert phase1b.health() == ("ok", [])
         assert phase1b.run_status(BLOCK) == "running"
-        assert PLAN_ONLY in phase1b.waiting_for_owner()
+        assert {PLAN_ONLY, UNPLANNABLE} <= phase1b.waiting_for_owner()
 
         (output_dir / RELEASE).write_text("")
         cycle.result(timeout=WAIT_S)
 
     assert phase1b.get("/runs/current") is None
     assert phase1b.run_status(BLOCK) == "done"
-    assert phase1b.waiting_for_owner() == {PLAN_ONLY}
+    assert phase1b.waiting_for_owner() == {PLAN_ONLY, UNPLANNABLE}
 
     # 4. The real loop runs a cycle, then stops cleanly: health is down, "stopped".
     last_poll = phase1b.status().last_poll_at
@@ -213,7 +222,7 @@ def test_monitoring_follows_a_running_daemon(phase1b: Phase1b) -> None:
     level, reasons = phase1b.health()
     assert level == "down"
     assert "stopped" in reasons
-    assert phase1b.waiting_for_owner() == {PLAN_ONLY}
+    assert phase1b.waiting_for_owner() == {PLAN_ONLY, UNPLANNABLE}
 
 
 def test_crashed_daemon_is_down(phase1b: Phase1b) -> None:
