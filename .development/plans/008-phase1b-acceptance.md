@@ -147,3 +147,11 @@ No Anthropic API call is made. Confirmed in core v0.1.0 (`planner/claude.py:91`)
 1. Is it OK to drop the third ("copy input file") skill (correction 2)?
 2. iPhone push or Mac-side second clone for the live check's task?
 3. After the live check, should both launchd agents stay installed (pointing at the test vault), or should I boot them out? I'd boot them out until Phase 2 points the config at the real vault.
+
+## Review decisions (2026-12-08)
+
+1. Dropping the copy-input skill: approved.
+2. Live check task: pushed from a second clone of `claudechestra-vault-test` on the Mac (not the iPhone).
+3. Both launchd agents are booted out after the live check.
+
+The owner has put the Anthropic API key in the Keychain.
