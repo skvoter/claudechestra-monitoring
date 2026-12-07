@@ -6,6 +6,16 @@ It is a companion service, not a module: a separate process that reads the core'
 
 Status: not implemented yet. Development tasks are in `.development/tasks/`.
 
+## Develop
+
+Python 3.12+ and [uv](https://docs.astral.sh/uv/). Every repo of the project is driven with the same `make` targets:
+
+```sh
+make install   # create .venv and install dependencies
+make check     # lint + typecheck + tests; must pass before a change is done
+make help      # all targets
+```
+
 ## Licence
 
 MIT
