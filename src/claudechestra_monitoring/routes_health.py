@@ -19,8 +19,7 @@ def _status(ctx: Context) -> DaemonStatus | None:
     return status if isinstance(status, DaemonStatus) else None
 
 
-@router.get("/health")
-def health(ctx: Ctx) -> Health:
+def health_for(ctx: Context) -> Health:
     core = ctx.settings.core
     return assess(
         read_status(core.state_dir),
@@ -31,8 +30,7 @@ def health(ctx: Ctx) -> Health:
     )
 
 
-@router.get("/runs/current")
-def current_run(ctx: Ctx) -> CurrentRunOut | None:
+def current_run_for(ctx: Context) -> CurrentRunOut | None:
     status = _status(ctx)
     if status is None or status.current_run is None:
         return None
@@ -47,7 +45,21 @@ def current_run(ctx: Ctx) -> CurrentRunOut | None:
     )
 
 
-@router.get("/modules")
-def modules(ctx: Ctx) -> ModulesOut:
+def modules_for(ctx: Context) -> ModulesOut:
     status = _status(ctx)
     return ModulesOut(modules=[] if status is None else status.modules)
+
+
+@router.get("/health")
+def health(ctx: Ctx) -> Health:
+    return health_for(ctx)
+
+
+@router.get("/runs/current")
+def current_run(ctx: Ctx) -> CurrentRunOut | None:
+    return current_run_for(ctx)
+
+
+@router.get("/modules")
+def modules(ctx: Ctx) -> ModulesOut:
+    return modules_for(ctx)

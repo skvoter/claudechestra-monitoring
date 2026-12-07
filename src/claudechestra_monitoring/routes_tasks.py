@@ -89,22 +89,18 @@ def _reader(ctx: Context) -> MarkdownTaskReader:
     return MarkdownTaskReader(ctx.settings.core.vault)
 
 
-@router.get("/tasks")
-def list_tasks(
-    ctx: Ctx,
-    status: Annotated[list[TaskStatus] | None, Query()] = None,
-    limit: Annotated[int | None, Query(ge=1)] = None,
+def task_list_for(
+    ctx: Context, statuses: list[TaskStatus] | None = None, limit: int | None = None
 ) -> TaskList:
     reader = _reader(ctx)
-    entries = reader.list_tasks(status or None)
+    entries = reader.list_tasks(statuses or None)
     return TaskList(
         tasks=[_summary(e) for e in entries[:limit]],
         skipped=[SkippedOut(path=s.path, reason=s.reason) for s in reader.skipped],
     )
 
 
-@router.get("/tasks/pending")
-def pending_tasks(ctx: Ctx) -> PendingTasks:
+def pending_for(ctx: Context) -> PendingTasks:
     entries = _reader(ctx).list_tasks()
     groups = group_pending(entries, read_events(ctx.settings.core.state_dir).events)
     return PendingTasks(
@@ -117,8 +113,8 @@ def pending_tasks(ctx: Ctx) -> PendingTasks:
     )
 
 
-@router.get("/tasks/{task_id:path}")
-def task_detail(ctx: Ctx, task_id: str) -> TaskDetail:
+def task_detail_for(ctx: Context, task_id: str) -> TaskDetail:
+    """One task; raises ``HTTPException`` 400 (bad id), 404 (missing) or 422 (unreadable)."""
     reader = _reader(ctx)
     try:
         entry = reader.read(task_id)
@@ -142,3 +138,22 @@ def task_detail(ctx: Ctx, task_id: str) -> TaskDetail:
         result=result,
         log_url=None if t.run_id is None else f"/runs/{t.run_id}/log",
     )
+
+
+@router.get("/tasks")
+def list_tasks(
+    ctx: Ctx,
+    status: Annotated[list[TaskStatus] | None, Query()] = None,
+    limit: Annotated[int | None, Query(ge=1)] = None,
+) -> TaskList:
+    return task_list_for(ctx, status, limit)
+
+
+@router.get("/tasks/pending")
+def pending_tasks(ctx: Ctx) -> PendingTasks:
+    return pending_for(ctx)
+
+
+@router.get("/tasks/{task_id:path}")
+def task_detail(ctx: Ctx, task_id: str) -> TaskDetail:
+    return task_detail_for(ctx, task_id)

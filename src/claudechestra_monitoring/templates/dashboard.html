@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<section id="health">
+  <h1><span class="level {{ health.level }}">{{ health.level | upper }}</span></h1>
+  {% if health.reasons %}<ul>{% for reason in health.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
+  <p class="muted">Heartbeat {{ health.heartbeat_age_s | ago }} ago · last poll {{ health.last_poll_age_s | ago }} ago
+  {% if health.last_sync %}· last pull {{ "ok" if health.last_sync.ok else "failed" }}{% endif %}
+  {% if health.paused %}· <strong>paused</strong> (Agent/STOP.md){% endif %}</p>
+</section>
+
+<section id="current-run">
+  <h2>Running now</h2>
+  {% if current %}
+  <p><a href="/ui/tasks/{{ current.task_id | urlencode }}">{{ current_title or current.task_id }}</a>
+     — step {{ current.step }} of {{ current.steps }}
+     <progress value="{{ current.step }}" max="{{ current.steps }}">{{ current.step }}/{{ current.steps }}</progress></p>
+  <p class="muted">{{ current.elapsed_s | ago }} of {{ current.timeout_s | ago }} ·
+     <a href="/ui/runs/{{ current.run_id | urlencode }}/log">{{ current.run_id }}</a></p>
+  {% else %}<p class="muted">Nothing is running.</p>{% endif %}
+</section>
+
+{% macro task_list(items) %}
+  {% if items %}<ul>{% for item in items %}
+    <li class="task"><a href="/ui/tasks/{{ item.task.id | urlencode }}">{{ item.task.title }}</a>
+      <span class="muted">— {{ item.reason }} ({{ item.task.status }})</span></li>
+  {% endfor %}</ul>{% else %}<p class="muted">Nothing waiting.</p>{% endif %}
+{% endmacro %}
+
+<section id="waiting-for-owner">
+  <h2>Waiting for you</h2>
+  {{ task_list(pending.waiting_for_owner) }}
+</section>
+
+<section id="waiting-for-agent">
+  <h2>Waiting for the agent</h2>
+  {{ task_list(pending.waiting_for_agent) }}
+</section>
+
+<section id="errors">
+  <h2>Recent errors</h2>
+  {% if errors %}<table>{% for e in errors %}
+    <tr><td class="muted">{{ e.ts.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ e.kind.value }}</td>
+        <td>{% if e.task_id %}<a href="/ui/tasks/{{ e.task_id | urlencode }}">{{ e.task_id }}</a>{% endif %}</td>
+        <td>{{ e.message }}</td></tr>
+  {% endfor %}</table>{% else %}<p class="muted">No errors.</p>{% endif %}
+</section>
+
+<section id="runs">
+  <h2>Recent runs</h2>
+  {% if runs %}<table>{% for r in runs %}
+    <tr><td><a href="/ui/runs/{{ r.run_id | urlencode }}/log">{{ r.run_id }}</a></td><td>{{ r.status }}</td>
+        <td>{% if r.task_id %}<a href="/ui/tasks/{{ r.task_id | urlencode }}">{{ r.task_id }}</a>{% endif %}</td>
+        <td class="muted">{{ r.duration_s | ago }}</td></tr>
+  {% endfor %}</table>{% else %}<p class="muted">No runs.</p>{% endif %}
+</section>
+
+<section id="modules">
+  <h2>Modules with problems</h2>
+  {% if modules %}<ul>{% for m in modules %}
+    <li>{{ m.id }} ({{ m.state }}): {{ m.problems | join("; ") }}</li>
+  {% endfor %}</ul>{% else %}<p class="muted">None.</p>{% endif %}
+</section>
+{% endblock %}

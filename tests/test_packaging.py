@@ -41,6 +41,7 @@ def test_sdist_and_wheel_have_no_development_dir(tmp_path: Path) -> None:
     assert _development(sdist_names) == []
     assert _development(wheel_names) == []
     assert "claudechestra_monitoring/__init__.py" in wheel_names
+    assert "claudechestra_monitoring/templates/dashboard.html" in wheel_names
     assert any(n.endswith("/src/claudechestra_monitoring/__init__.py") for n in sdist_names)
     assert any(n.endswith("/pyproject.toml") for n in sdist_names)
 
