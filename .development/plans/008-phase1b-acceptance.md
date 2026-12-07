@@ -140,7 +140,7 @@ Agent:
 
 If you'd rather skip the iPhone, I can push the task from a second clone of the test vault on the Mac instead. That proves the same path except Obsidian Git on the phone.
 
-The `run --once` and the planner step both call the real Anthropic API with your key. Confirmed in core v0.1.0 (`planner/claude.py:91`): with no enabled skills the planner raises "no enabled skills: enable a module to plan tasks" before any API call. The daemon still needs the key in the Keychain to start (`make_claude_planner`), but no request is sent.
+No Anthropic API call is made. Confirmed in core v0.1.0 (`planner/claude.py:91`): with no enabled skills the planner raises "no enabled skills: enable a module to plan tasks" before any API call. The daemon still needs the key in the Keychain to start (`make_claude_planner`), but no request is sent.
 
 ## Open questions for the reviewer
 
