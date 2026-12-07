@@ -155,3 +155,28 @@ No Anthropic API call is made. Confirmed in core v0.1.0 (`planner/claude.py:91`)
 3. Both launchd agents are booted out after the live check.
 
 The owner has put the Anthropic API key in the Keychain.
+
+## Revision 1 (2026-12-08): a bug found by the live check — needs approval
+
+**Seen.** A task pushed to the test vault was picked up. Core's planner failed with "no enabled skills", as expected, and `/errors` showed the `planner_error`. But `/tasks/pending` listed the task under `waiting_for_agent` with the reason "agent will plan it next cycle", and the dashboard did the same.
+
+**Why it's wrong.** Core v0.1.0 (`orchestrator._plan`/`_planning_failed`) writes the error into the note's `## Plan` and remembers the note's fingerprint. It does not plan the task again (a paid call) until the note changes, so the agent will *not* plan it next cycle. The owner has to edit the note (or enable a module and edit it). The task said the live task should go to "waiting for you"; that was right.
+
+**Fix** (monitoring, `tasks.py`, pure):
+- A `new` task goes under `waiting_for_owner` with the reason **"planning failed: edit the note to retry"** when both of these hold:
+  - its most recent event is `planner_error`;
+  - the note hasn't changed since that event (`entry.updated <= event.ts`). Core writes the error into the note *before* it records the event, so the agent's own write never counts as a change. An owner edit, pulled later, is newer and puts the task back under "agent will plan it next cycle".
+- `held_ids` generalises to a "latest event per task" map, shared by both rules.
+- A daemon restart clears core's in-memory fingerprint, so core re-plans once. That shows up as a newer `task_picked_up` event, so the rule follows it without special handling.
+
+**Tests first** (`tests/test_tasks.py`, unit, pure):
+1. `new` + latest event `planner_error`, note not changed since → owner, with the new reason.
+2. The same, but the note changed after the event → agent, "will plan it next cycle".
+3. `planner_error` followed by a later `task_picked_up` → agent.
+4. An existing held-task test still passes (the shared map).
+
+The acceptance test adds a "planning fails" task: the fake planner raises for the title "Unplannable". `/tasks/pending` must list it under `waiting_for_owner` with that reason, and `/errors` must have its `planner_error`.
+
+**Spec:** in `specs/monitoring.md` the pending rule gains the case "`new` after a failed planning, until the note changes".
+
+**Live check:** after the fix, restart the monitoring agent and confirm the live task moves to "waiting for you". Then finish the record.
