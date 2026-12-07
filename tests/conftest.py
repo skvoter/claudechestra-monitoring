@@ -1,7 +1,8 @@
 """Fixtures: a state dir with ``status.json`` and event files written through core's models."""
 
+import logging
 import os
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -76,3 +77,17 @@ def put_note(vault: Path, rel: str, text: str, mtime: datetime | None = None) ->
     if mtime is not None:
         os.utime(path, (mtime.timestamp(), mtime.timestamp()))
     return path
+
+
+@pytest.fixture
+def clean_loggers() -> Iterator[None]:
+    """Undo ``configure_logging``: restore the app's and uvicorn's log handlers after a test."""
+    names = ["claudechestra_monitoring", "uvicorn", "uvicorn.error"]
+    saved = {n: list(logging.getLogger(n).handlers) for n in names}
+    yield
+    for name, handlers in saved.items():
+        logger = logging.getLogger(name)
+        for h in logger.handlers:
+            if h not in handlers:
+                h.close()
+        logger.handlers = handlers

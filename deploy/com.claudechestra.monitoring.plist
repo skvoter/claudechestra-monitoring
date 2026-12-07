@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  launchd user agent for claudechestra-monitoring. A template: replace __HOME__ with your home
+  folder and __MONITORING__ with the claudechestra-monitoring checkout (see deploy/README.md).
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.claudechestra.monitoring</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__MONITORING__/.venv/bin/claudechestra-monitoring</string>
+		<string>serve</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<!-- Restart only after a non-zero exit (crash, bad config, port taken), not after a clean stop. -->
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<!-- At most one restart a minute, e.g. while the config is broken. -->
+	<key>ThrottleInterval</key>
+	<integer>60</integer>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<!-- Normal logs go to ~/Library/Logs/claudechestra/monitoring.log; this catches crashes. -->
+	<key>StandardOutPath</key>
+	<string>__HOME__/Library/Logs/claudechestra/monitoring-launchd.log</string>
+	<key>StandardErrorPath</key>
+	<string>__HOME__/Library/Logs/claudechestra/monitoring-launchd.log</string>
+</dict>
+</plist>
