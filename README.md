@@ -4,7 +4,7 @@ Read-only status API and HTML dashboard for [Claudechestra](https://github.com/s
 
 It is a companion service, not a module: a separate process that reads the core's `status.json`, its event log and the vault through `claudechestra-core`, and never writes anything. It serves this Mac only (`127.0.0.1`).
 
-**Status: 0.1.0**, the first release (see [CHANGELOG.md](CHANGELOG.md)). Depends on `claudechestra-core` `v0.1.0`.
+**Status: 0.1.0**, the first release (see [CHANGELOG.md](CHANGELOG.md)). Depends on `claudechestra-core` `v0.1.1`.
 
 ## Install and run
 

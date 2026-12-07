@@ -9,6 +9,7 @@ from claudechestra.models import CurrentRun, Event, EventKind, ModuleStatus, Syn
 from fastapi.testclient import TestClient
 
 from claudechestra_monitoring.app import create_app
+from claudechestra_monitoring.health import NOT_ENABLED
 from claudechestra_monitoring.ui import humanize_seconds
 from tests.api import FakeClock, client, make_settings
 from tests.conftest import AT, daemon_status, note_text, put_note, write_events, write_status
@@ -56,6 +57,7 @@ def files(tmp_path: Path) -> Path:
             modules=[
                 ModuleStatus(id="audio", version="0.1.0", state="enabled"),
                 ModuleStatus(id="video", version=None, state="invalid", problems=[XSS_MESSAGE]),
+                ModuleStatus(id="notes", version="0.1.0", state="disabled", problems=[NOT_ENABLED]),
             ],
         ),
     )
@@ -142,6 +144,7 @@ def test_dashboard_sections(ui: TestClient) -> None:
     modules = section(html, "modules")
     assert "video" in modules
     assert "audio" not in modules  # only modules with problems
+    assert "notes" not in modules  # not enabled is the owner's choice, not a problem
 
 
 def test_dashboard_links_to_ui_pages(ui: TestClient) -> None:
