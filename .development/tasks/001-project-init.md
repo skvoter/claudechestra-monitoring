@@ -4,7 +4,7 @@
 
 `claudechestra-monitoring` is the Phase 1b companion service of Claudechestra: a separate, read-only process with a JSON API and an HTML dashboard that answers "what is Claudechestra doing right now?". Spec: `../claudechestra-develop/specs/monitoring.md`; roadmap Phase 1b in `../claudechestra-develop/specs/roadmap.md`.
 
-The repo was created on 2026-12-07 with only `README.md`, `LICENSE` (MIT), `.gitignore` and `.development/`. Remote `origin` = `github.com/skvoter/claudechestra-monitoring` (private, like core for now). Branches: `main` (releases) and `develop` (working base). Follow `../claudechestra-develop/CLAUDE.md` for everything: venv, Makefile interface, tests first, no mocks, change pipeline.
+The repo was created on 2026-12-07 with only `README.md`, `LICENSE` (MIT), `.gitignore` and `.development/`. Remote `origin` = `github.com/skvoter/claudechestra-monitoring` (public, MIT, like core). Branches: `main` (releases) and `develop` (working base). Follow `../claudechestra-develop/CLAUDE.md` for everything: venv, Makefile interface, tests first, no mocks, change pipeline.
 
 This task is tooling only, like core's task 001 (`../claudechestra-core/.development/tasks/001-project-init.md`; copy its choices so the repos are driven the same way). **No dependency on `claudechestra-core` yet**: that comes in task 002, once core `v0.1.0` is tagged (core task 026). This task can therefore start right away.
 
@@ -55,4 +55,4 @@ tests/
 
 ## Open questions
 
-- **CI access to private core** (matters from task 002): while `skvoter/claudechestra-core` is private, CI needs a token to `uv sync` a git dependency on it. Options: make core public (the specs' intent; see core task 026), or a fine-grained read-only PAT stored as an Actions secret and passed to git with `git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"`. The owner decides before 002 merges.
+None. Core and monitoring are public (2026-12-07), so CI installs core by git URL with no token.

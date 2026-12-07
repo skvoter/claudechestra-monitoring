@@ -17,7 +17,7 @@ Spec: `../claudechestra-develop/specs/monitoring.md` (API v1). Data: the core ev
 
 **Outputs are not in events**, and parsing them out of `## Result` markdown would be a second parser of core's format. For v1, `/runs` has no outputs; `/tasks/{id}` shows `## Result`, which lists them. [Guess] Update the spec: "outputs" moves to the task detail.
 
-**Problem kinds** for `/errors`: `run_failed`, `planner_error`, `plan_hash_mismatch`, `invalid_transition`, `sync_conflict`, `sync_error`, `module_disabled`, `task_held`. Core's `LogNotifier` has the same list as a private `_PROBLEMS` set. Use it from core if it is public by `v0.1.0`; otherwise define it once here, and the spec lists it as the shared definition. Note in the PR that it should move to core `models.py` later.
+**Problem kinds** for `/errors`: `run_failed`, `planner_error`, `plan_hash_mismatch`, `invalid_transition`, `sync_conflict`, `sync_error`, `module_disabled`, `task_held` (a problem by owner decision, 2026-12-07; core task 025). Core's `LogNotifier` has the same list as a private `_PROBLEMS` set. Use it from core if it is public by `v0.1.0`; otherwise define it once here, and the spec lists it as the shared definition. Note in the PR that it should move to core `models.py` later.
 
 **Run log path is built from an untrusted `run_id`**. Validate against the core run-id format (`YYYYMMDD-HHMM-xxxx`; use core's `claudechestra.ids` pattern if it exports one, otherwise a strict regex here). Then read `vault / "Agent/Logs" / f"{run_id}.md"`, `resolve()` it and check that it is still inside `Agent/Logs/`. Invalid id → 400, missing → 404. Never serve anything else from the vault.
 

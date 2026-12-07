@@ -51,7 +51,7 @@ tests/conftest.py                          # fixtures: state dir with status/eve
 ## Acceptance criteria
 
 - Monitoring installs core from the `v0.1.0` tag and imports its models; no core schema is copied.
-- `make check` passes, locally and in CI (CI can fetch core; see task 001's open question).
+- `make check` passes, locally and in CI (core is public, so CI fetches it without credentials).
 - PR into `develop`.
 
 ## Out of scope

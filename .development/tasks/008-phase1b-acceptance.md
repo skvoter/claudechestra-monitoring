@@ -49,7 +49,7 @@ docs/live-check.md                     # the live check runbook
 
 ### Live check (`docs/live-check.md`, done once by the owner and the agent together)
 
-1. A test vault repo (a private scratch repo, or a `test/` branch of a throwaway clone; **not** the real `claudechestra-vault`), `~/.config/claudechestra/config.toml` pointing at it, with a `[monitoring]` section.
+1. The test vault **`skvoter/claudechestra-vault-test`** (private, created 2026-12-07 with the real vault's `Agent/` layout; cloned at `~/code/claudechestra/claudechestra-vault-test/`), **never** the real `claudechestra-vault`. `~/.config/claudechestra/config.toml` points at that clone and has a `[monitoring]` section. For the phone steps, clone the test vault on the iPhone (Obsidian Git or Working Copy) next to the real one.
 2. `claudechestra doctor` passes (API key in the Keychain).
 3. Load both launchd agents (core `deploy/README.md`, monitoring `deploy/README.md`).
 4. Open `http://127.0.0.1:8765/`: `OK`. Write a task from the iPhone, push, watch it go to "waiting for you". Without a real module the planner reports "no enabled skills", which must show under errors. That is expected until Phase 2 and still proves the path end to end.
@@ -70,4 +70,4 @@ docs/live-check.md                     # the live check runbook
 
 ## Open questions
 
-- Which vault to use for the live check: a new private `skvoter/claudechestra-vault-test` repo, or a throwaway local bare repo (phone steps then become commits from a second clone on the Mac)? Recommend the GitHub test repo: it is the only way to test the real phone flow.
+None. The owner decided (2026-12-07) that the live check uses the private test repo `skvoter/claudechestra-vault-test`.
