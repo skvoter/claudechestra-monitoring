@@ -10,7 +10,7 @@ from datetime import datetime
 
 from fastapi import FastAPI
 
-from claudechestra_monitoring import __version__, routes_health, routes_runs
+from claudechestra_monitoring import __version__, routes_health, routes_runs, routes_tasks
 from claudechestra_monitoring.context import Context
 from claudechestra_monitoring.settings import Settings
 
@@ -43,5 +43,6 @@ def create_app(
     )
     app.state.ctx = Context(settings=settings, clock=clock, pid_alive=pid_alive)
     app.include_router(routes_health.router)
+    app.include_router(routes_tasks.router)
     app.include_router(routes_runs.router)
     return app

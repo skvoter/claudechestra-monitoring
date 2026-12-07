@@ -1,5 +1,6 @@
 """Fixtures: a state dir with ``status.json`` and event files written through core's models."""
 
+import os
 from collections.abc import Iterable
 from datetime import date, datetime
 from pathlib import Path
@@ -48,4 +49,30 @@ def write_events(
     path = folder / event_file_name(day)
     lines = [e.model_dump_json() for e in events] + list(extra_lines)
     path.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
+    return path
+
+
+def note_text(
+    status: str,
+    title: str = "A task",
+    *,
+    run_id: str = "",
+    plan: str = "",
+    result: str = "",
+    body: str = "Do something.",
+) -> str:
+    """A task note in core's format (``specs/task-lifecycle.md``), like core's own fixtures."""
+    return (
+        f"---\nstatus: {status}\ncreated: 2026-12-05T21:10\nrun_id: {run_id}\nplan_sha:\n---\n"
+        f"# {title}\n\n{body}\n\n## Plan\n{plan}\n## Result\n{result}"
+    )
+
+
+def put_note(vault: Path, rel: str, text: str, mtime: datetime | None = None) -> Path:
+    path = vault / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    if mtime is not None:
+        os.utime(path, (mtime.timestamp(), mtime.timestamp()))
     return path
