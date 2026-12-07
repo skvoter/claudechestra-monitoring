@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
+    "claudechestra-core @ git+https://github.com/skvoter/claudechestra-core@v0.1.0",
     "typer>=0.29.3",
 ]
 
@@ -16,6 +17,9 @@ claudechestra-monitoring = "claudechestra_monitoring.cli:app"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true  # core is pinned by git tag, not from PyPI
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/claudechestra_monitoring"]
@@ -32,6 +36,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "N", "PT"]
 
 [tool.mypy]
 strict = true
+plugins = ["pydantic.mypy"]
 files = ["src", "tests"]
 
 [tool.pytest.ini_options]
