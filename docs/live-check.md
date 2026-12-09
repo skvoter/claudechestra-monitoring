@@ -7,7 +7,7 @@ Run it against the throwaway private vault **`skvoter/claudechestra-vault-test`*
 ## Steps
 
 1. **Checkouts.**
-   - Core at the release under test, in its own worktree: `git worktree add --detach ../.worktrees/core-v0.1.1 v0.1.1`, then `make install`.
+   - Core at the release under test, in its own worktree: `git worktree add --detach ../.worktrees/core-v0.1.2 v0.1.2`, then `make install`. Monitoring itself installs core from its own `uv.lock` (core's `main`), which should be the same release.
    - Monitoring at the branch under test: `make install`.
 2. **Config.** Write `~/.config/claudechestra/config.toml`:
 
