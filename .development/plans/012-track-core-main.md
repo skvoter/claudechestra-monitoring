@@ -87,3 +87,26 @@ So CI and `make install` (`uv sync`) stay on the locked core without `--locked`.
 ## Open questions
 
 - None.
+
+## Revision 1 (2026-12-09): the Phase 1b acceptance test needs day-folder ids
+
+**Found in step 5.** `make test-integration` fails in `tests/integration/test_phase1b.py::test_monitoring_follows_a_running_daemon`.
+- The test runs the real core daemon (`build_daemon`), and its task ids are module constants: `BLOCK, FAIL, PLAN_ONLY, UNPLANNABLE = (f"Agent/Tasks/{name}.md" ...)`.
+- Core 0.1.2 files picked-up notes as `Agent/Tasks/<pickup day>/<NNNN>-<created>-<slug>.md`, for example `Agent/Tasks/2026-12-09/0001-20261208-0900-block.md`.
+- So `/tasks/pending` returns the new ids and the assertion fails.
+- Monitoring itself behaves correctly. Only the test's expectations are out of date.
+- The plan missed it because I didn't check which tests hard-code task paths that the daemon creates.
+
+**Change.** This is the only file added to the plan: `tests/integration/test_phase1b.py`. No `src/` changes.
+1. Pass a fake `TitleNamer` through the existing `RunDeps(namer=...)` seam.
+   - It implements core's `TaskNamer.suggest_slug(title, body)` and returns the slug for the title (`Block` → `block`, `Plan only` → `plan-only`).
+   - Naming is then deterministic and offline. Today it falls back from the Claude namer, which has no key here, and logs a warning per task.
+2. Replace the constant ids with ids looked up after the first cycle.
+   - Read `/tasks` once and map title to id.
+   - Assert that each id has the day-folder shape: `^Agent/Tasks/\d{4}-\d{2}-\d{2}/\d{4}-20261208-0900-<slug>\.md$`. The day is the real pickup date, so it isn't hard-coded and the test can't flake at midnight.
+   - The rest of the test uses those ids exactly as it used the constants.
+3. The daemon's real clock stays as it is. A fixed clock would age the heartbeat against monitoring's real clock and break `/health`.
+
+The acceptance test now also proves day folders end to end, through the real daemon and the API.
+
+Verify as in step 5: `make check`, `make test-integration`, then continue with steps 6–8 unchanged.
