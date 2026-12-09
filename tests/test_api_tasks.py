@@ -224,3 +224,32 @@ def test_endpoints_never_change_the_vault(api: TestClient, vault: Path) -> None:
 
     assert snapshot(vault) == before
     assert sorted(p for p in vault.rglob("*") if p.is_dir()) == dirs
+
+
+# --- day folders (core 0.1.2+) -----------------------------------------------------------------
+
+DAY_TASK = "Agent/Tasks/2026-12-09/0007-20261209-1210-backup-photos.md"
+DAY_ARCHIVED = "Agent/Archive/2026-12-08/0006-20261208-0900-old-task.md"
+
+
+def test_day_folder_tasks_are_listed_and_read(tmp_path: Path) -> None:
+    folder = tmp_path / "vault"
+    put_note(folder, DAY_TASK, note_text("planned", "Backup photos", plan=PLAN), mtime=T0)
+    put_note(
+        folder,
+        DAY_ARCHIVED,
+        note_text("done", "Old task", run_id="20261208-0900-cccc", plan=PLAN, result=RESULT),
+        mtime=T0 - timedelta(minutes=1),
+    )
+    (tmp_path / "state").mkdir()
+    api = client(make_settings(tmp_path))
+
+    assert [t["id"] for t in api.get("/tasks").json()["tasks"]] == [DAY_TASK, DAY_ARCHIVED]
+    for task_id, folder_name in [(DAY_TASK, "tasks"), (DAY_ARCHIVED, "archive")]:
+        response = api.get(f"/tasks/{task_id}")
+        assert response.status_code == 200, response.text
+        assert (response.json()["id"], response.json()["folder"]) == (task_id, folder_name)
+    waiting = api.get("/tasks/pending").json()["waiting_for_owner"]
+    assert [(i["task"]["id"], i["reason"]) for i in waiting] == [
+        (DAY_TASK, "approve or reject the plan")
+    ]
