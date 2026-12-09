@@ -11,7 +11,6 @@ from packaging.version import Version
 
 from claudechestra_monitoring.health import NOT_ENABLED
 
-
 # The core releases monitoring supports. 0.1.2 is the first with day-folder task notes; a 0.x
 # minor bump may break monitoring, so `make upgrade-core` to 0.2 fails here until it is reviewed.
 SUPPORTED_CORE = ">=0.1.2,<0.2"
