@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 — 2026-12-10
+
+Install from the git tag `v0.1.2`. Requires `claudechestra-core` `>=0.1.2,<0.2` (core's `main`).
 
 ### Dependencies
 
