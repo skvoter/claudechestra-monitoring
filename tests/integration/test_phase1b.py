@@ -11,6 +11,7 @@ declared public API of core. That is accepted for an acceptance test: if those c
 core version, this test is where we find out.
 """
 
+import re
 import threading
 import time
 from collections.abc import Callable, Iterator, Sequence
@@ -42,8 +43,9 @@ DEMO = EntryPoint(
 )
 TITLES = {"block": "Block", "fail": "Fail", "plan-only": "Plan only", "unplannable": "Unplannable"}
 """Note file name -> title; the planner plans by title."""
-BLOCK, FAIL, PLAN_ONLY, UNPLANNABLE = (f"Agent/Tasks/{name}.md" for name in TITLES)
-"""Task ids: core names a task by its vault-relative path."""
+SLUGS = {title: name for name, title in TITLES.items()}
+TASK_ID = re.compile(r"Agent/Tasks/\d{4}-\d{2}-\d{2}/\d{4}-20261208-0900-(?P<slug>[a-z-]+)\.md")
+"""Core 0.1.2+ files a picked-up note under its pickup day: number, created time, slug."""
 WAIT_S = 15.0
 
 
@@ -69,6 +71,13 @@ class TitlePlanner:
             started = str(self._output_root / run_id / STARTED)
             step = Step(skill="demo.wait", inputs={}, outputs=[started], commands=[], risk="write")
         return Plan(steps=[step], summary=f"{task.title}.", run_id=run_id)
+
+
+class TitleNamer:
+    """Slugs a task by its inbox file name, so ids are predictable and nothing calls Claude."""
+
+    def suggest_slug(self, title: str, body: str) -> str:
+        return SLUGS[title]
 
 
 class NoSecrets:
@@ -149,6 +158,7 @@ def phase1b(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Phase1b
         env={},
         which=lambda name: None,
         planner=TitlePlanner(settings.core.output_root),
+        namer=TitleNamer(),
         log_file=tmp_path / "logs" / "core.log",
     )
     daemon = build_daemon(settings.core, deps)
@@ -163,48 +173,55 @@ def test_monitoring_follows_a_running_daemon(phase1b: Phase1b) -> None:
     phase1b.daemon.startup()
     phase1b.daemon.run_cycle()
 
+    ids = {t["title"]: t["id"] for t in phase1b.get("/tasks")["tasks"]}
+    for title, task_id in ids.items():
+        match = TASK_ID.fullmatch(task_id)
+        assert match is not None, task_id
+        assert match["slug"] == SLUGS[title]
+    block, fail, plan_only, unplannable = (ids[title] for title in TITLES.values())
+
     pending = phase1b.get("/tasks/pending")
     assert pending["waiting_for_agent"] == []
     assert {item["task"]["id"]: item["reason"] for item in pending["waiting_for_owner"]} == {
-        BLOCK: "approve or reject the plan",
-        FAIL: "approve or reject the plan",
-        PLAN_ONLY: "approve or reject the plan",
-        UNPLANNABLE: "planning failed: edit the note to retry",
+        block: "approve or reject the plan",
+        fail: "approve or reject the plan",
+        plan_only: "approve or reject the plan",
+        unplannable: "planning failed: edit the note to retry",
     }
     errors = phase1b.get("/errors")["events"]
-    assert [(e["task_id"], e["kind"]) for e in errors] == [(UNPLANNABLE, "planner_error")]
+    assert [(e["task_id"], e["kind"]) for e in errors] == [(unplannable, "planner_error")]
     assert phase1b.health() == ("ok", [])
 
     # 2. "Fail" is approved and its run fails: an error, a failed run, health still ok.
-    phase1b.approve(FAIL)
+    phase1b.approve(fail)
     phase1b.daemon.run_cycle()
 
     errors = phase1b.get("/errors")["events"]
-    assert [e["kind"] for e in errors if e["task_id"] == FAIL] == ["run_failed"]
-    assert phase1b.run_status(FAIL) == "failed"
+    assert [e["kind"] for e in errors if e["task_id"] == fail] == ["run_failed"]
+    assert phase1b.run_status(fail) == "failed"
     assert phase1b.health() == ("ok", [])
-    assert {PLAN_ONLY, UNPLANNABLE} <= phase1b.waiting_for_owner()
+    assert {plan_only, unplannable} <= phase1b.waiting_for_owner()
 
     # 3. "Block" is approved; its run is observed mid-step, then released.
-    run_id = phase1b.approve(BLOCK)
+    run_id = phase1b.approve(block)
     output_dir = phase1b.output_root / run_id
     with ThreadPoolExecutor(max_workers=1) as pool:
         cycle = pool.submit(phase1b.daemon.run_cycle)
         wait_for((output_dir / STARTED).exists, "the block run to start its step")
 
         current = phase1b.get("/runs/current")
-        assert (current["task_id"], current["run_id"]) == (BLOCK, run_id)
+        assert (current["task_id"], current["run_id"]) == (block, run_id)
         assert (current["step"], current["steps"]) == (1, 1)
         assert phase1b.health() == ("ok", [])
-        assert phase1b.run_status(BLOCK) == "running"
-        assert {PLAN_ONLY, UNPLANNABLE} <= phase1b.waiting_for_owner()
+        assert phase1b.run_status(block) == "running"
+        assert {plan_only, unplannable} <= phase1b.waiting_for_owner()
 
         (output_dir / RELEASE).write_text("")
         cycle.result(timeout=WAIT_S)
 
     assert phase1b.get("/runs/current") is None
-    assert phase1b.run_status(BLOCK) == "done"
-    assert phase1b.waiting_for_owner() == {PLAN_ONLY, UNPLANNABLE}
+    assert phase1b.run_status(block) == "done"
+    assert phase1b.waiting_for_owner() == {plan_only, unplannable}
 
     # 4. The real loop runs a cycle, then stops cleanly: health is down, "stopped".
     last_poll = phase1b.status().last_poll_at
@@ -222,7 +239,7 @@ def test_monitoring_follows_a_running_daemon(phase1b: Phase1b) -> None:
     level, reasons = phase1b.health()
     assert level == "down"
     assert "stopped" in reasons
-    assert phase1b.waiting_for_owner() == {PLAN_ONLY, UNPLANNABLE}
+    assert phase1b.waiting_for_owner() == {plan_only, unplannable}
 
 
 def test_crashed_daemon_is_down(phase1b: Phase1b) -> None:

@@ -187,8 +187,8 @@ wheels = [
 
 [[package]]
 name = "claudechestra-core"
-version = "0.1.1"
-source = { git = "https://github.com/skvoter/claudechestra-core?rev=v0.1.1#01535545644d0c873a301658cff3cd420e10bbfd" }
+version = "0.1.2"
+source = { git = "https://github.com/skvoter/claudechestra-core?rev=main#4189ea21d29fc3a28c87c17e316ab2a4b15612fb" }
 dependencies = [
     { name = "anthropic" },
     { name = "keyring" },
@@ -200,7 +200,7 @@ dependencies = [
 
 [[package]]
 name = "claudechestra-monitoring"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "." }
 dependencies = [
     { name = "claudechestra-core" },
@@ -214,6 +214,7 @@ dependencies = [
 dev = [
     { name = "httpx" },
     { name = "mypy" },
+    { name = "packaging" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "ruff" },
@@ -221,7 +222,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "claudechestra-core", git = "https://github.com/skvoter/claudechestra-core?rev=v0.1.1" },
+    { name = "claudechestra-core", git = "https://github.com/skvoter/claudechestra-core?rev=main" },
     { name = "fastapi", specifier = ">=0.165.2" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "typer", specifier = ">=0.29.3" },
@@ -232,6 +233,7 @@ requires-dist = [
 dev = [
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "mypy", specifier = ">=2.4.1" },
+    { name = "packaging", specifier = ">=26.4" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "ruff", specifier = ">=0.17.6" },

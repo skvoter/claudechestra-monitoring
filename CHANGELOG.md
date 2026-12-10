@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2 — 2026-12-11
+
+Install from the git tag `v0.1.2`. Requires `claudechestra-core` `>=0.1.2,<0.2` (core's `main`).
+
+### Dependencies
+
+- `claudechestra-core` is now tracked from its `main` branch (latest release, currently 0.1.2) instead of a tag, locked to an exact commit in `uv.lock`. A test checks that the installed core is a release within `>=0.1.2,<0.2`. `make upgrade-core` moves to the latest core release.
+- With core 0.1.2, task notes in day folders (`Agent/Tasks/YYYY-MM-DD/…`, `Agent/Archive/YYYY-MM-DD/…`) are listed and shown.
+
 ## 0.1.1 — 2026-12-08
 
 Install from the git tag `v0.1.1`. Requires `claudechestra-core` `v0.1.1`.

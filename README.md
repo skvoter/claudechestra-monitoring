@@ -4,14 +4,14 @@ Read-only status API and HTML dashboard for [Claudechestra](https://github.com/s
 
 It is a companion service, not a module: a separate process that reads the core's `status.json`, its event log and the vault through `claudechestra-core`, and never writes anything. It serves this Mac only (`127.0.0.1`).
 
-**Status: 0.1.1** (see [CHANGELOG.md](CHANGELOG.md)). Depends on `claudechestra-core` `v0.1.1`.
+**Status: 0.1.2** (see [CHANGELOG.md](CHANGELOG.md)). Depends on the latest `claudechestra-core` release (core's `main` branch), locked to an exact commit in `uv.lock`. Supported: core `>=0.1.2,<0.2`.
 
 ## Install and run
 
 Python 3.12+ and [uv](https://docs.astral.sh/uv/). It reads the core's config, `~/.config/claudechestra/config.toml`, so set up the core first.
 
 ```sh
-git clone --branch v0.1.1 https://github.com/skvoter/claudechestra-monitoring.git
+git clone --branch v0.1.2 https://github.com/skvoter/claudechestra-monitoring.git
 cd claudechestra-monitoring
 make install
 make run                                  # or: make run ARGS="--config /path/to/config.toml"
@@ -56,6 +56,17 @@ make help      # all targets
 ```
 
 `make test-integration` also runs the tests that need git or a real server, including the Phase 1b acceptance test (`tests/integration/test_phase1b.py`): the real core daemon on a temp git vault, with the API reporting what it does. The matching check on a real Mac, under launchd, is [docs/live-check.md](docs/live-check.md).
+
+### Upgrading core
+
+Monitoring tracks core's `main` branch, which only receives releases; `uv.lock` holds the exact commit, so `make install` and CI always use the tested core. To move to a newer core release:
+
+```sh
+make upgrade-core   # relock core to the latest release and sync
+make check          # fails if the new core is outside the supported range
+```
+
+Then commit `uv.lock`. The supported range is `SUPPORTED_CORE` in `tests/test_core_dependency.py`; widen it in a reviewed change when a new core minor version comes out.
 
 ## Licence
 
